@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* ============ GLOBAL BOX-SIZING & VH FALLBACK ============ */
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --vh: 100vh; /* fallback */
+  --vh: calc(var(--vh, 1%) * 1vh);
+}
+html, body, #root { height: var(--vh); }
+html, body { overflow-x: hidden; }
+
+/* ============ 44PX TOUCH TARGETS (min-dim) ============ */
+button, [role="button"], a { min-width: 44px; min-height: 44px; }
+
+/* ============ FOCUS-VISIBLE OUTLINES ============ */
+:focus-visible { outline: 2px solid var(--color-primary, #f6e786); outline-offset: 2px; }
+
+/* ============ REDUCED MOTION ============ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============ HOVER→TOUCH MEDIA QUERIES ============ */
+@media (pointer: coarse) and (hover: hover) {
+  /* serve touch‑friendly alternatives where hover‑only exists */
+}
+
+/* ============ TOUCH-ACTION: PAN-Y ============ */
+.bkm-wfstage, .bkm-wviewer { touch-action: pan-y; }
+
+/* ============ SAFE-AREA INSETS ============ */
+@supports (padding: env(safe-area-inset-top)) {
+  .bkm-chrome { padding-top: env(safe-area-inset-top); }
+}
+
+/* ============ VIDEO VIEWER RESPONSIVE ============ */
+/* Reduce max-width/height on phones and notched phones */
+@media (max-width: 700px) {
+  .bkm-wv-stage { max-width: 96%; }
+}
+@media (max-width: 430px) {
+  .bkm-wv-stage { max-width: 100%; max-height: 70vh; }
+}
+@media (pointer: coarse) and (hover: hover) and (max-width: 700px) {
+  .bkm-wv-video { width: min(300px, 90vw); height: min(500px, 65vh); }
+  .bkm-wv-close { top: 12px; right: 12px; width: 40px; height: 40px; font-size: 20px; }
+}
+@media (pointer: coarse) and (hover: hover) and (max-width: 430px) {
+  .bkm-wv-close { top: 8px; right: 8px; width: 36px; height: 36px; font-size: 18px; }
+}
+
+.bkm-wv-close {
+  position: absolute;
+  top: var(--viewer-btn-gap, 16px);
+  right: calc(var(--viewer-btn-gap, 16px) + 44px);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--butter);
+  background: var(--ink);
+  color: var(--butter);
+  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .15s ease;
+  box-shadow: 2px 3px 0 var(--butter);
+}
+
+.bkm-wv-close:hover { transform: scale(1.1); }
+
+.bkm-wv-close:active { transform: scale(.95); }
+
+.bkm-wv-close svg { width: 24px; height: 24px; }
+
+@media (max-width: 700px) {
+  .bkm-wv-close { top: 8px; right: 8px; }
+  .bkm-wv-frame { max-width: 96%; max-height: 70vh; }
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0.145 0 0);
+  --color-muted-foreground: oklch(0.556 0 0);
+  --color-border: oklch(0.922 0 0);
+  --color-primary: oklch(0.205 0 0);
+}
+
+.dark {
+  --color-background: oklch(0.145 0 0);
+  --color-foreground: oklch(0.985 0 0);
+  --color-muted-foreground: oklch(0.708 0 0);
+  --color-border: oklch(0.269 0 0);
+  --color-primary: oklch(0.985 0 0);
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+}

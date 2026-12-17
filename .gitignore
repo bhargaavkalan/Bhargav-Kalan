@@ -1,0 +1,36 @@
+node_modules
+dist
+"1.AI VIDEO"
+"2.NORMAL VIDEO"
+
+node_modules/
+.env*
+dist/
+.next/
+
+node_modules/
+.env*
+dist/
+.next/
+ 
+node_modules/
+.env*
+dist/ 
+.next/
+_chrome_audit/
+_chrome_audit2/
+1.AI VIDEO/
+2.NORMAL VIDEO/
+_*.png
+_*.jpg
+_*.py
+_*.cjs
+_*.log
+*.log
+audit*.txt
+out*.txt
+out_s*.webp
+star_*.txt
+map.txt
+substage.txt
+temp.ps1
