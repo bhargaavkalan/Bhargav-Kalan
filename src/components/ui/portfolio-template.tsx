@@ -41,7 +41,7 @@ export const progressFrom = (top: number, length: number, stage: number) => {
 export const stageTopAt = (trackTop: number, length: number, stage: number) => (trackTop > 0 ? trackTop : Math.min(0, trackTop + length - stage))
 
 /** Track lengths, in stage heights. */
-export const TRACK = { hero: 2, work: 2, archive: 3.4 } as const
+export const TRACK = { hero: 1.35, work: 1.5, archive: 1.8 } as const
 
 // ---- the wordmark: a grid of flat letters whose stems lengthen under the pointer
 export const WORD = ["B", "H", "A", "R", "G", "A", "V"] as const
@@ -419,7 +419,7 @@ const CSS =
   /* small screens */
   "@media (max-width:900px){.bkm-fan{display:none}.bkm-cols{grid-template-columns:1fr 1fr}.bkm-skills-cols{grid-template-columns:1fr 1fr}.bkm-about{grid-column:1/-1}}" +
   "@media (max-width:600px){.bkm-skills-cols{grid-template-columns:1fr}}" +
-  "@media (max-width:640px){.bkm-nav{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:10px 10px 0}.bkm-badge{grid-column:1 / -1;justify-self:end;width:38px}.bkm-pill{height:38px;padding:0 10px 0 12px;font-size:14px}.bkm-brand small{display:none}.bkm-badge svg{width:24px;height:24px}.bkm-word{left:10px;right:10px;top:62px}.bkm-copy{display:none}.bkm-cols{grid-template-columns:1fr}.bkm-thead,.bkm-row{grid-template-columns:1fr 54px 20px;padding:0 6px}.bkm-thead>span:nth-child(2),.bkm-row>span:nth-child(2){display:none}.bkm-legal{flex-direction:column;align-items:flex-start}.bkm-star{display:none}}" +
+  "@media (max-width:640px){.bkm-nav{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:10px 10px 0}.bkm-badge{grid-column:1 / -1;justify-self:end;width:38px}.bkm-pill{height:38px;padding:0 10px 0 12px;font-size:14px}.bkm-brand small{display:none}.bkm-badge svg{width:24px;height:24px}.bkm-word{left:10px;right:10px;top:62px}.bkm-copy{display:none}.bkm-cols{grid-template-columns:1fr}.bkm-thead,.bkm-row{grid-template-columns:1fr 54px 20px;padding:0 6px}.bkm-thead>span:nth-child(2),.bkm-row>span:nth-child(2){display:none}.bkm-legal{flex-direction:column;align-items:flex-start}.bkm-star{display:none}.bkm-track{height:125svh!important}.bkm-arch{height:150svh!important}.bkm-panel{padding:40px 14px 32px}.bkm-h2{margin-bottom:24px}.bkm-work{padding:36px 14px}.bkm-work h2{margin-bottom:24px}.bkm-foot{padding:48px 14px 24px}.bkm-big{max-width:100%;font-size:clamp(40px,11vw,64px)}.bkm-ctas{margin-top:24px}.bkm-cta{height:48px;padding:0 18px;font-size:15px}}" +
   "@media (prefers-reduced-motion:reduce){.bkm-root *{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}}"
 
 /* ------------------------------------------------------------- helpers */

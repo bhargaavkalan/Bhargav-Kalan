@@ -7,7 +7,7 @@
   --vh: calc(var(--vh, 1%) * 1vh);
 }
 html, body, #root { height: var(--vh); }
-html, body { overflow-x: hidden; }
+html, body { overflow-x: clip; }
 
 /* ============ 44PX TOUCH TARGETS (min-dim) ============ */
 button, [role="button"], a { min-width: 44px; min-height: 44px; }
