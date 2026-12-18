@@ -1818,6 +1818,9 @@ function PosterStack({ posters, isOpen, onToggle, onClose, onOpen }: { posters: 
 function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; startIdx: number; onClose: () => void }) {
   const [idx, setIdx] = useState(startIdx)
   const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState(false)
+  const imgRef = useRef<HTMLImageElement | null>(null)
+  const isDebug = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("debug") === "1"
   const len = Math.max(1, posters.length)
   const active = posters[idx % len]
   const prevIdx = (idx + len - 1) % len
@@ -1825,7 +1828,12 @@ function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; s
   const swipeRef = useRef({ x: 0, active: false })
 
   useEffect(() => {
-    setLoaded(false)
+    setError(false)
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true)
+    } else {
+      setLoaded(false)
+    }
   }, [active.src])
 
   useEffect(() => {
@@ -1894,6 +1902,8 @@ function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; s
           aspectRatio: String(active.ratio || 0.75),
           width: `min(90vw, calc(84dvh * ${active.ratio || 0.75}))`,
           height: `min(84dvh, calc(90vw / ${active.ratio || 0.75}))`,
+          minWidth: 240,
+          minHeight: 320,
           backgroundColor: "#16161b",
         }}
         onPointerDown={(e) => { swipeRef.current = { x: e.clientX, active: true } }}
@@ -1907,22 +1917,30 @@ function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; s
         }}
         onPointerCancel={() => { swipeRef.current.active = false }}
       >
-        <img
-          key={active.src}
-          src={active.src}
-          alt={active.title}
-          width={active.w}
-          height={active.h}
-          loading="eager"
-          decoding="async"
-          className="bkm-wv-video"
-          onLoad={() => setLoaded(true)}
-          style={{
-            objectFit: "contain",
-            opacity: loaded ? 1 : 0,
-            transition: "opacity 250ms ease",
-          }}
-        />
+        {error ? (
+          <div style={{ color: "#fff", fontFamily: "monospace", fontSize: 13, padding: 16, textAlign: "center" }}>
+            Image not found{isDebug ? `: ${active.src}` : ""}
+          </div>
+        ) : (
+          <img
+            ref={imgRef}
+            key={active.src}
+            src={active.src}
+            alt={active.title}
+            width={active.w}
+            height={active.h}
+            loading="eager"
+            decoding="async"
+            className="bkm-wv-video"
+            onLoad={() => setLoaded(true)}
+            onError={() => setError(true)}
+            style={{
+              objectFit: "contain",
+              opacity: loaded ? 1 : 0,
+              transition: "opacity 250ms ease",
+            }}
+          />
+        )}
       </div>
 
       <button type="button" className="bkm-wv-close" onClick={(e) => { e.stopPropagation(); onClose() }} aria-label="Close viewer">
