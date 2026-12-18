@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, useMemo, type CSSProperties, type K
 import { createPortal } from "react-dom"
 import { VIDEOS, type VideoItem } from "@/data/videos"
 import { POSTERS, type PosterItem } from "@/data/posters"
+import { SkillsSection } from "@/components/ui/skills-section"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 
@@ -1201,61 +1202,7 @@ export default function BunkumStudioTemplate({
       </section>
 
       {/* Skills */}
-      <section id="skills" ref={reg("skills")} className="bkm-panel bkm-stars" style={{ paddingTop: "clamp(24px, 4vh, 48px)", scrollMarginTop: "80px" }} aria-labelledby="bkm-skills">
-        <h2 id="bkm-skills" className="bkm-h2">
-          Skills
-        </h2>
-        <div className="bkm-cols bkm-skills-cols">
-          <div className="bkm-col">
-            <h3 className="bkm-mono">( VIDEO )</h3>
-            <ul>
-              <li>Video Editing</li>
-              <li>Short-Form Content</li>
-              <li>Audio Syncing</li>
-            </ul>
-            <h3 className="bkm-mono" style={{ marginTop: "22px", marginBottom: "8px" }}>( AI TOOLS )</h3>
-            <ul>
-              {[
-                { name: "Claude", icon: "/tools/claude.svg" },
-                { name: "ChatGPT", icon: "/tools/chatgpt.svg" },
-                { name: "Gemini", icon: "/tools/gemini.svg" },
-                { name: "ElevenLabs", icon: "/tools/elevenlabs.svg" },
-                { name: "Claude Code", icon: "/tools/claude-code.svg" },
-              ].map((t) => (
-                <li key={t.name} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <img src={t.icon} alt={t.name} width={16} height={16} loading="lazy" decoding="async" style={{ width: 16, height: 16, flexShrink: 0, filter: "invert(1)" }} />
-                  <span>{t.name}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="bkm-col">
-            <h3 className="bkm-mono">( DESIGN )</h3>
-            <ul>
-              <li>Social Media Creatives</li>
-              <li>Poster Design</li>
-              <li>Brand Content</li>
-            </ul>
-          </div>
-          <div className="bkm-col">
-            <h3 className="bkm-mono">( CONTENT )</h3>
-            <ul>
-              <li>Content Creation</li>
-              <li>Content Planning</li>
-              <li>Trend Research</li>
-              <li>Event Coverage</li>
-              <li>AI Prompting</li>
-            </ul>
-          </div>
-          <div className="bkm-col">
-            <h3 className="bkm-mono">( TOOLS )</h3>
-            <ul>
-              <li>CapCut</li>
-              <li>Canva</li>
-            </ul>
-          </div>
-        </div>
-      </section>
+      <SkillsSection ref={reg("skills")} />
 
       {/* 3 · My Work Showcase */}
       <section ref={reg("work")} className="bkm-work bkm-stars" aria-labelledby="bkm-work-heading">
