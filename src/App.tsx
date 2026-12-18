@@ -89,16 +89,6 @@ export default function BhargavPortfolio() {
     setMuted(v.muted || v.volume === 0)
   }
 
-  const toggleFullscreen = () => {
-    const frame = activeVideoRef.current?.closest(".bkm-wv-frame") as HTMLElement | null
-    if (!frame) return
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {})
-    } else {
-      frame.requestFullscreen().catch(() => {})
-    }
-  }
-
   const goToIndex = (nextIdx: number) => {
     if (!viewer || isFadingRef.current) return
     const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -184,7 +174,6 @@ export default function BhargavPortfolio() {
       else if (e.key === "ArrowLeft") goToIndex((viewer.activeIdx - 1 + viewer.videos.length) % viewer.videos.length)
       else if (e.key === " ") { e.preventDefault(); togglePlay() }
       else if (e.key.toLowerCase() === "m") toggleMute()
-      else if (e.key.toLowerCase() === "f") toggleFullscreen()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -371,6 +360,8 @@ export default function BhargavPortfolio() {
                                 poster={v.poster}
                                 playsInline
                                 loop
+                                controlsList="nofullscreen nodownload noplaybackrate"
+                                disablePictureInPicture
                                 preload="auto"
                                 aria-hidden="true"
                                 className="bkm-wv-video"
@@ -442,22 +433,6 @@ export default function BhargavPortfolio() {
                                       <path d="M14 8c1 1 1 3 0 4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
                                     </svg>
                                   )}
-                                </button>
-
-                                <button
-                                  type="button"
-                                  className="bkm-wv-ctl"
-                                  aria-label="Toggle fullscreen"
-                                  onPointerDown={(e) => e.stopPropagation()}
-                                  onPointerUp={(e) => e.stopPropagation()}
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    toggleFullscreen()
-                                  }}
-                                >
-                                  <svg viewBox="0 0 20 20" aria-hidden="true">
-                                    <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                                  </svg>
                                 </button>
                               </div>
                             </>

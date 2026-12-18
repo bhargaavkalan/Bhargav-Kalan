@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, useMemo, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { VIDEOS, type VideoItem } from "@/data/videos"
+import { POSTERS, type PosterItem } from "@/data/posters"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 
@@ -201,7 +203,7 @@ const PROJECTS: [string, string, string, string][] = [
   ["Golden Fields", "Cinematic", "2024", "a2"],
   ["Game On", "Motion Graphics", "2024", "a3"],
 ]
-const MAKE = ["Reels & short-form videos", "Promotional videos", "Motion graphics", "Social media creatives", "Posters", "Thumbnails", "Event coverage"]
+const MAKE = ["Reels & short-form videos", "Promotional videos", "Social media creatives", "Posters", "Event coverage"]
 const FOR = ["Savoire Media", "Praman Studio", "College Committee"]
 const ABOUT = [
   "I'm Bhargav, a video editor and content creator based in Badlapur East, Maharashtra.",
@@ -224,20 +226,22 @@ const CSS =
   ".bkm-root svg,.bkm-root img{max-width:none}" +
   ".bkm-mono{font-family:BkmMono,ui-monospace,monospace;font-size:11px;line-height:1.35;letter-spacing:.06em;text-transform:uppercase}" +
   ".bkm-speck{background-color:var(--blue);background-image:radial-gradient(circle at 30% 40%,rgba(255,255,255,.14) 0 1.2px,transparent 1.8px),radial-gradient(circle at 70% 60%,rgba(0,0,0,.22) 0 1.6px,transparent 2.3px),radial-gradient(circle at 50% 50%,rgba(255,255,255,.08) 0 2.4px,transparent 3px);background-size:37px 41px,53px 47px,113px 97px}" +
-  ".bkm-stars{background-color:var(--ink);background-image:radial-gradient(circle at 20% 30%,rgba(246,241,227,.42) 0 1px,transparent 1.6px),radial-gradient(circle at 80% 70%,rgba(246,241,227,.22) 0 1.3px,transparent 2px),radial-gradient(circle at 50% 50%,rgba(246,241,227,.12) 0 2px,transparent 2.6px);background-size:71px 83px,113px 97px,197px 181px}" +
+  ".bkm-stars-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-color:var(--ink);background-image:radial-gradient(circle at 20% 30%,rgba(246,241,227,.42) 0 1px,transparent 1.6px),radial-gradient(circle at 80% 70%,rgba(246,241,227,.22) 0 1.3px,transparent 2px),radial-gradient(circle at 50% 50%,rgba(246,241,227,.12) 0 2px,transparent 2.6px);background-size:71px 83px,113px 97px,197px 181px;background-position:0 0}" +
+  ".bkm-stars{background:transparent}" +
   /* nav: pills in the letter colour, labels that roll up right-to-left with a springy settle */
-  ".bkm-chrome{position:sticky;top:0;height:0;z-index:50}" +
-  ".bkm-nav{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:18px 18px 12px;pointer-events:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);background:linear-gradient(to bottom,rgba(16,18,16,.45),rgba(16,18,16,0))}" +
+  ".bkm-chrome{position:relative;height:0;z-index:100}" +
+  ".bkm-nav{position:fixed;left:0;right:0;top:0;z-index:100;display:flex;align-items:center;gap:8px;padding:18px 18px 12px;pointer-events:auto;background:var(--blue)}" +
   ".bkm-pill{position:relative;display:flex;align-items:center;height:48px;padding:0 14px 0 18px;border:0;border-radius:51px;background:var(--butter);color:var(--deep);font:inherit;font-size:17px;font-weight:700;letter-spacing:-.015em;text-decoration:none;cursor:pointer;pointer-events:auto;transition:transform .55s cubic-bezier(.2,1.6,.4,1)}" +
   ".bkm-pill[data-near]{transition:transform .1s linear}" +
   ".bkm-pill:focus-visible,.bkm-hit:focus-visible{outline:2px solid var(--butter);outline-offset:3px}" +
   ".bkm-brand{flex:1;justify-content:flex-start;font-weight:700;letter-spacing:-.015em;white-space:nowrap}" +
+  ".bkm-brand-short{display:none}" +
   ".bkm-brand small{font-size:14px;font-weight:700;letter-spacing:-.02em}" +
   ".bkm-link{flex:1}" +
   ".bkm-roll{position:relative;display:inline-flex;overflow:hidden;line-height:1.16;padding-bottom:.04em}" +
   ".bkm-track{position:relative}" +
-  ".bkm-stage{position:sticky;top:0;overflow:hidden}" +
-  ".bkm-word{position:absolute;left:18px;right:18px;top:clamp(76px,6.5vw,150px)}" +
+  ".bkm-stage{position:sticky;top:0;overflow:hidden;padding-top:calc(var(--nav-h,78px) + 16px)}" +
+  ".bkm-word{position:relative;width:100%;padding:0 18px;font-size:clamp(32px,14vw,220px)}" +
   ".bkm-word svg{display:block;width:100%;height:auto;overflow:visible}" +
   ".bkm-word path{fill:none;stroke:var(--butter);stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:2}" +
   ".bkm-perch{transform-box:fill-box;transform-origin:50% 100%}" +
@@ -312,7 +316,7 @@ const CSS =
   ".bkm-sig{width:clamp(90px,10vw,130px);height:auto;color:var(--butter);overflow:visible}" +
   ".bkm-top{background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit}" +
   /* lightbox */
-  ".bkm-lb{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(12,12,16,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:bkm-fade .3s both}" +
+  ".bkm-lb{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(12,12,16,.94);animation:bkm-fade .3s both}" +
   "@keyframes bkm-fade{from{opacity:0}}" +
   ".bkm-lb figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}" +
   ".bkm-lb img{display:block;width:min(560px,82vw,64vh);height:auto;aspect-ratio:1;border-radius:4px;animation:bkm-pop .5s cubic-bezier(.2,1.4,.4,1) both}" +
@@ -356,7 +360,7 @@ const CSS =
   "@keyframes bkm-wob{0%{opacity:0;transform:translateY(12px) rotate(-3deg)}60%{opacity:1;transform:translateY(-2px) rotate(2deg)}100%{opacity:1;transform:none}}" +
   ".bkm-vgrid[data-hover] .bkm-vcard{opacity:.5}" +
   ".bkm-vgrid[data-hover] .bkm-vcard:hover{opacity:1}" +
-  ".bkm-vmodal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(8,8,11,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;animation:bkm-fade .3s both}" +
+  ".bkm-vmodal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(8,8,11,.96);opacity:0;animation:bkm-fade .3s both}" +
   ".bkm-vmodal[data-on]{opacity:1}" +
   ".bkm-vwrap{position:relative;max-width:90vw;max-height:90vh;display:flex;align-items:center;justify-content:center}" +
   ".bkm-vmodal video{display:block;max-width:90vw;max-height:88vh;width:auto;height:auto;border-radius:12px;border:4px solid var(--butter);background:#000}" +
@@ -366,18 +370,20 @@ const CSS =
   ".bkm-vprev{left:0}" +
   ".bkm-vnext{right:54px}" +
   /* fan-out video stacks (Work) */
-  ".bkm-wfgroup{display:flex;justify-content:center;align-items:flex-start;gap:clamp(24px,5vw,80px);width:100%;margin:0 auto;padding:24px 8px;box-sizing:border-box;overflow-x:clip}" +
-  ".bkm-wfstack{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%}" +
-  ".bkm-wftitle{padding:8px 18px;border-radius:999px;background:var(--butter);color:var(--deep);font-family:inherit;font-size:15px;font-weight:700;letter-spacing:-.015em;box-shadow:3px 4px 0 var(--wshadow,var(--deep))}" +
-  ".bkm-wfstage{position:relative;width:clamp(240px,34vw,420px);height:clamp(300px,40vw,440px);margin-inline:auto;display:block;user-select:none;outline:none;cursor:pointer;pointer-events:auto}" +
-  ".bkm-wfcard{position:absolute;left:50%;top:50%;width:clamp(110px,13vw,160px);aspect-ratio:9/16;margin:0;padding:0;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#16161b;outline:none;box-shadow:8px 10px 0 var(--wshadow,var(--deep));transform-origin:50% 90%;transform:translate(-50%,-50%) translate(var(--tx,0px),var(--ty,0px)) rotate(var(--rot,0deg));transition:transform .55s cubic-bezier(.22,1,.36,1) calc(var(--i,0) * 25ms),box-shadow .2s ease}" +
+  ".bkm-wfgroup{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:clamp(24px,4vw,56px);width:100%;margin:0 auto;padding:24px 32px;box-sizing:border-box;overflow:visible}" +
+  ".bkm-wfstack{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;flex:0 1 320px;max-width:100%;overflow:visible}" +
+  "@media (min-width:1024px){.bkm-wfgroup{flex-wrap:nowrap;gap:clamp(20px,3vw,48px)}.bkm-wfstack{flex:1 1 0;min-width:0}}" +
+  "@media (min-width:701px) and (max-width:1023px){.bkm-wfstack{flex:0 1 44%;min-width:280px}}" +
+  ".bkm-wftitle{padding:8px 18px;border-radius:999px;background:var(--butter);color:var(--deep);font-family:inherit;font-size:15px;font-weight:700;letter-spacing:-.015em;box-shadow:3px 4px 0 var(--wshadow,var(--deep));margin-inline:auto;text-align:center}" +
+  ".bkm-wfstage{position:relative;width:100%;max-width:420px;height:clamp(280px,78vw,440px);margin-inline:auto;display:flex;justify-content:center;align-items:center;transform:translateX(-4px);transform-origin:center;user-select:none;outline:none;cursor:pointer;pointer-events:auto;overflow:visible}" +
+  ".bkm-wfcard{position:absolute;left:50%;top:50%;width:clamp(110px,13vw,160px);aspect-ratio:9/16;margin:0;padding:0;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#16161b;outline:none;cursor:pointer;box-shadow:8px 10px 0 var(--wshadow,var(--deep));transform-origin:center;transform:translate(-50%,-50%) translate(var(--tx,0px),var(--ty,0px)) rotate(var(--rot,0deg));transition:transform .55s cubic-bezier(.22,1,.36,1) calc(var(--i,0) * 25ms),box-shadow .2s ease}" +
   ".bkm-wfcard img{width:100%;height:100%;object-fit:cover;display:block;opacity:1}" +
   "@media (hover:hover){.bkm-wfcard:hover{transform:translate(-50%,-50%) translate(var(--tx,0px),calc(var(--ty,0px) - 12px)) rotate(var(--rot,0deg)) scale(1.04);box-shadow:10px 14px 0 var(--wshadow,var(--deep))}}" +
   ".bkm-wfcard:focus-visible{outline:3px solid var(--butter);outline-offset:3px}" +
   ".bkm-wfcard video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none}" +
   /* Work Fullscreen Carousel Viewer */
-  ".bkm-wviewer{--viewer-gap:52px;--viewer-btn-size:44px;position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:rgba(8,8,11,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);user-select:none;touch-action:pan-y;overflow:hidden;animation:bkm-fade .25s ease both}" +
-  ".bkm-wv-close{position:fixed;z-index:10002;width:var(--viewer-btn-size,44px);height:var(--viewer-btn-size,44px);min-width:var(--viewer-btn-size,44px);min-height:var(--viewer-btn-size,44px);border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,20,24,.65);color:#fff;display:grid;place-items:center;cursor:pointer;pointer-events:auto;transition:transform .15s ease}" +
+  ".bkm-wviewer{--viewer-gap:52px;--viewer-btn-size:44px;position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.96);user-select:none;touch-action:pan-y;overflow:hidden;animation:bkm-fade .25s ease both}" +
+  ".bkm-wv-close{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:10002;width:var(--viewer-btn-size,44px);height:var(--viewer-btn-size,44px);min-width:var(--viewer-btn-size,44px);min-height:var(--viewer-btn-size,44px);border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,20,24,.9);color:#fff;display:grid;place-items:center;cursor:pointer;pointer-events:auto;transition:transform .15s ease}" +
   ".bkm-wv-close svg{width:20px;height:20px}" +
   ".bkm-wv-close:hover{transform:scale(1.1)}" +
   ".bkm-wv-close:active{transform:scale(.95)}" +
@@ -386,8 +392,11 @@ const CSS =
   ".bkm-wv-slot img,.bkm-wv-slot video{width:100%;height:100%;object-fit:contain;display:block}" +
   ".bkm-wv-slot[data-pos='0']{z-index:3;opacity:1}" +
   ".bkm-wv-slot[data-pos='-1'],.bkm-wv-slot[data-pos='1']{z-index:2;opacity:.45;cursor:pointer}" +
-  ".bkm-wv-frame{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:14px;border:4px solid var(--butter);background:#000;box-shadow:0 0 0 4px var(--butter),12px 16px 0 var(--wshadow,var(--deep));max-width:90vw;max-height:88vh;aspect-ratio:var(--video-ratio, 0.5625);transition:aspect-ratio .2s ease}@media (prefers-reduced-motion:reduce){.bkm-wv-frame,.bkm-wv-slot{transition:none}}" +
-  ".bkm-wv-video{width:100%;height:100%;object-fit:contain;display:block}" +
+  ".bkm-wv-frame{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:visible;border-radius:14px;border:4px solid var(--butter);background:#000;box-shadow:0 0 0 4px var(--butter),12px 16px 0 var(--wshadow,var(--deep));max-width:92vw;max-height:82dvh;aspect-ratio:var(--video-ratio, 0.5625);transition:aspect-ratio .2s ease}@media (prefers-reduced-motion:reduce){.bkm-wv-frame,.bkm-wv-slot{transition:none}}" +
+  ".bkm-wv-video{width:100%;height:100%;max-width:92vw;max-height:82dvh;object-fit:contain;display:block;border-radius:10px}" +
+  ".bkm-wv-centerplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;width:72px;height:72px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .15s ease,opacity .2s ease}" +
+  ".bkm-wv-centerplay:hover{transform:translate(-50%,-50%) scale(1.08)}" +
+  ".bkm-wv-centerplay svg{width:32px;height:32px;margin-left:3px;fill:currentColor;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.6))}" +
   ".bkm-wv-card{position:absolute;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#16161b;cursor:pointer;box-shadow:8px 10px 0 var(--wshadow,var(--deep));transition:transform .4s cubic-bezier(.22,1,.36,1),opacity .35s ease,box-shadow .4s ease;outline:none}" +
   ".bkm-wv-card[data-pos=center]{z-index:10;transform:translate(-50%,-50%);left:50%;top:50%;cursor:default}" +
   ".bkm-wv-card[data-pos=prev]{z-index:5;transform:translate(calc(-50% - min(320px,38vw)),-50%) scale(.76) rotate(-7deg);left:50%;top:50%;opacity:.65;max-height:68vh;width:min(340px,60vw)}" +
@@ -397,10 +406,12 @@ const CSS =
   ".bkm-wv-card img{width:100%;height:100%;object-fit:cover;display:block}" +
   ".bkm-wv-card video{width:100%;height:100%;object-fit:cover;display:block}" +
 
-  ".bkm-wv-controls{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;padding:6px 10px;border-radius:999px;background:rgba(20,20,24,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:5;pointer-events:auto;transition:opacity .25s ease}" +
-  ".bkm-wv-ctl{display:grid;place-items:center;width:36px;height:36px;min-width:36px;min-height:36px;border-radius:50%;border:0;background:transparent;color:#fff;cursor:pointer;padding:0;filter:none;backdrop-filter:none;transition:background .15s ease,color .15s ease}" +
-  ".bkm-wv-ctl svg{width:20px;height:20px}" +
-  ".bkm-wv-ctl:hover{background:var(--butter);color:var(--deep)}" +
+  ".bkm-wv-fade{position:absolute;left:0;right:0;bottom:0;height:80px;background:linear-gradient(to top,rgba(0,0,0,0.45),rgba(0,0,0,0));pointer-events:none;z-index:4;opacity:1}" +
+  ".bkm-wv-controls{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:24px;width:auto;height:auto;padding:0;border:none;border-radius:0;background:transparent;box-shadow:none;z-index:5;opacity:1;pointer-events:auto}" +
+  ".bkm-wv-ctl{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;border:none;background:transparent;color:#fff;cursor:pointer;padding:0;transition:opacity .15s ease,transform .15s ease}" +
+  ".bkm-wv-ctl svg{width:26px;height:26px;fill:currentColor;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.6))}" +
+  "@media (hover:hover){.bkm-wv-ctl:hover,.bkm-wv-ctl:active{opacity:0.8;transform:scale(1.1)}}" +
+  ".bkm-wv-ctl:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:50%}" +
   ".bkm-wv-arrow,.bkm-wv-prev,.bkm-wv-next{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:10;width:var(--viewer-btn-size,44px);height:var(--viewer-btn-size,44px);min-width:var(--viewer-btn-size,44px);min-height:var(--viewer-btn-size,44px);border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,20,24,.65);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;pointer-events:auto;transition:background .15s ease,color .15s ease}" +
   ".bkm-wv-arrow svg,.bkm-wv-prev svg,.bkm-wv-next svg{width:20px;height:20px}" +
   ".bkm-wv-prev:hover,.bkm-wv-next:hover{background:var(--butter);color:var(--deep)}" +
@@ -419,7 +430,11 @@ const CSS =
   /* small screens */
   "@media (max-width:900px){.bkm-fan{display:none}.bkm-cols{grid-template-columns:1fr 1fr}.bkm-skills-cols{grid-template-columns:1fr 1fr}.bkm-about{grid-column:1/-1}}" +
   "@media (max-width:600px){.bkm-skills-cols{grid-template-columns:1fr}}" +
-  "@media (max-width:640px){.bkm-nav{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:10px 10px 0}.bkm-badge{grid-column:1 / -1;justify-self:end;width:38px}.bkm-pill{height:38px;padding:0 10px 0 12px;font-size:14px}.bkm-brand small{display:none}.bkm-badge svg{width:24px;height:24px}.bkm-word{left:10px;right:10px;top:62px}.bkm-copy{display:none}.bkm-cols{grid-template-columns:1fr}.bkm-thead,.bkm-row{grid-template-columns:1fr 54px 20px;padding:0 6px}.bkm-thead>span:nth-child(2),.bkm-row>span:nth-child(2){display:none}.bkm-legal{flex-direction:column;align-items:flex-start}.bkm-star{display:none}.bkm-track{height:125svh!important}.bkm-arch{height:150svh!important}.bkm-panel{padding:40px 14px 32px}.bkm-h2{margin-bottom:24px}.bkm-work{padding:36px 14px}.bkm-work h2{margin-bottom:24px}.bkm-foot{padding:48px 14px 24px}.bkm-big{max-width:100%;font-size:clamp(40px,11vw,64px)}.bkm-ctas{margin-top:24px}.bkm-cta{height:48px;padding:0 18px;font-size:15px}}" +
+  "@media (min-width:641px){.bkm-pill{height:44px;font-size:15px}}" +
+  "@media (max-width:767px){.bkm-track{height:auto!important;min-height:auto!important}.bkm-stage{position:relative!important;height:auto!important;min-height:auto!important;display:flex;flex-direction:column;gap:clamp(16px,4vw,28px);padding-top:calc(var(--nav-h,52px) + 12px);padding-bottom:24px}.bkm-word{padding:0 16px}.bkm-copy{display:block;position:static;max-width:90vw;margin-left:auto;padding:0 16px;text-align:right;font-size:clamp(13px,3.8vw,16px)}.bkm-sigfix{position:static;margin-left:16px}.bkm-work{padding:clamp(40px,10vw,72px) 14px}}" +
+  "@media (max-width:640px){.bkm-nav{display:flex;align-items:center;justify-content:center;gap:clamp(6px,2vw,10px);flex-wrap:nowrap;padding:8px 10px}.bkm-nav::-webkit-scrollbar{display:none}.bkm-pill,.bkm-brand,.bkm-link{flex:0 0 auto;width:auto;min-width:0;white-space:nowrap;overflow:visible}.bkm-pill{height:36px;min-height:36px;padding:0 clamp(10px,3vw,14px);font-size:clamp(11px,3.2vw,14px);line-height:1}.bkm-badge{position:relative;flex:0 0 auto;width:36px;height:36px;min-width:36px;min-height:36px;padding:0;justify-content:center}.bkm-badge::after{content:'';position:absolute;inset:-4px}.bkm-brand small{display:none}.bkm-badge svg{width:20px;height:20px}.bkm-cols{grid-template-columns:1fr}.bkm-thead,.bkm-row{grid-template-columns:1fr 54px 20px;padding:0 6px}.bkm-thead>span:nth-child(2),.bkm-row>span:nth-child(2){display:none}.bkm-legal{flex-direction:column;align-items:flex-start}.bkm-star{display:none}.bkm-arch{height:150svh!important}.bkm-panel{padding:40px 14px 32px}.bkm-h2{margin-bottom:24px}.bkm-work h2{margin-bottom:24px}.bkm-foot{padding:48px 14px 24px}.bkm-big{max-width:100%;font-size:clamp(40px,11vw,64px)}.bkm-ctas{margin-top:24px}.bkm-cta{height:48px;padding:0 18px;font-size:15px}}" +
+  "@media (max-width:480px){.bkm-brand-full{display:none}.bkm-brand-short{display:inline}}" +
+  "@media (max-width:340px){.bkm-nav{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}}" +
   "@media (prefers-reduced-motion:reduce){.bkm-root *{animation:none!important;transition-duration:.01ms!important;transition-delay:0s!important}}"
 
 /* ------------------------------------------------------------- helpers */
@@ -467,8 +482,24 @@ export default function BunkumStudioTemplate({
   const [lb, setLb] = useState(-1)
   const [theme, setTheme] = useState(0)
   const [mode, setMode] = useState("preview")
-  const [fanOpen, setFanOpen] = useState<"ai" | "normal" | null>(null)
+  const [fanOpen, setFanOpen] = useState<"ai" | "normal" | "posters" | null>(null)
   const [workViewer, setWorkViewer] = useState<{ variant: FanVariant; videos: VideoItem[]; startIdx: number } | null>(null)
+  const [posterViewer, setPosterViewer] = useState<number | null>(null)
+
+  useEffect(() => {
+    const root = rootRef.current
+    const nav = root?.querySelector(".bkm-nav") as HTMLElement | null
+    if (!nav) return
+    const update = () => {
+      const h = Math.ceil(nav.getBoundingClientRect().height)
+      root?.style.setProperty("--nav-h", `${h}px`)
+      document.documentElement.style.setProperty("--nav-h", `${h}px`)
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(nav)
+    return () => ro.disconnect()
+  }, [])
   const [focus, setFocus] = useState(13)
   const [toast, setToast] = useState({ text: "", on: false })
   const toastTimer = useRef(0)
@@ -977,13 +1008,15 @@ export default function BunkumStudioTemplate({
       onPointerUp={onUp}
       onPointerCancel={onUp}
     >
+      <div className="bkm-stars-bg" aria-hidden="true" />
       <style>{FONTS + CSS}</style>
       <div ref={probeRef} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 1, height, visibility: "hidden", pointerEvents: "none" }} />
 
       <div className="bkm-chrome">
         <nav className="bkm-nav" aria-label="Main">
-          <button type="button" className="bkm-pill bkm-brand" data-magnet="" onClick={() => jump("hero")}>
-            <span>BHARGAV KALAN</span>
+          <button type="button" className="bkm-pill bkm-brand" data-magnet="" aria-label="Bhargav Kalan" onClick={() => jump("hero")}>
+            <span className="bkm-brand-full">BHARGAV KALAN</span>
+            <span className="bkm-brand-short" aria-hidden="true">BK</span>
             <span className="bkm-sr">, back to top</span>
           </button>
           {[
@@ -1176,8 +1209,22 @@ export default function BunkumStudioTemplate({
             <ul>
               <li>Video Editing</li>
               <li>Short-Form Content</li>
-              <li>Motion Graphics</li>
               <li>Audio Syncing</li>
+            </ul>
+            <h3 className="bkm-mono" style={{ marginTop: "22px", marginBottom: "8px" }}>( AI TOOLS )</h3>
+            <ul>
+              {[
+                { name: "Claude", icon: "/tools/claude.svg" },
+                { name: "ChatGPT", icon: "/tools/chatgpt.svg" },
+                { name: "Gemini", icon: "/tools/gemini.svg" },
+                { name: "ElevenLabs", icon: "/tools/elevenlabs.svg" },
+                { name: "Claude Code", icon: "/tools/claude-code.svg" },
+              ].map((t) => (
+                <li key={t.name} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <img src={t.icon} alt={t.name} width={16} height={16} loading="lazy" decoding="async" style={{ width: 16, height: 16, flexShrink: 0, filter: "invert(1)" }} />
+                  <span>{t.name}</span>
+                </li>
+              ))}
             </ul>
           </div>
           <div className="bkm-col">
@@ -1185,7 +1232,6 @@ export default function BunkumStudioTemplate({
             <ul>
               <li>Social Media Creatives</li>
               <li>Poster Design</li>
-              <li>Thumbnail Design</li>
               <li>Brand Content</li>
             </ul>
           </div>
@@ -1196,6 +1242,7 @@ export default function BunkumStudioTemplate({
               <li>Content Planning</li>
               <li>Trend Research</li>
               <li>Event Coverage</li>
+              <li>AI Prompting</li>
             </ul>
           </div>
           <div className="bkm-col">
@@ -1236,10 +1283,21 @@ export default function BunkumStudioTemplate({
               isOpen={fanOpen === "normal"}
               onToggle={() => setFanOpen(fanOpen === "normal" ? null : "normal")}
               onClose={() => { setFanOpen(null); setWorkViewer(null) }}
-              outsideDisabled={workViewer !== null}
+              outsideDisabled={workViewer !== null || posterViewer !== null}
               onPlay={(v) => {
                 onPlayVideo?.(v, "normal")
               }}
+            />
+          </div>
+          <div className="bkm-wfstack" style={{ "--wshadow": "var(--deep)" } as CSSProperties}>
+            <div className="bkm-wftitle">Poster Studio</div>
+            <PosterStack
+              posters={POSTERS}
+              isOpen={fanOpen === "posters"}
+              onToggle={() => setFanOpen(fanOpen === "posters" ? null : "posters")}
+              onClose={() => { setFanOpen(null); setPosterViewer(null) }}
+              outsideDisabled={workViewer !== null || posterViewer !== null}
+              onOpen={(idx) => setPosterViewer(idx)}
             />
           </div>
         </div>
@@ -1340,6 +1398,9 @@ export default function BunkumStudioTemplate({
       )}
 
       {/* WorkViewer rendered via createPortal in App.tsx */}
+      {posterViewer !== null && (
+        <PosterViewer posters={POSTERS} startIdx={posterViewer} onClose={() => setPosterViewer(null)} />
+      )}
 
       <div className="bkm-toast" data-on={toast.on ? "" : undefined} role="status" aria-live="polite">
         {toast.text}
@@ -1469,7 +1530,6 @@ function WorkViewer({ variant, videos, startIdx, onClose }: { variant: FanVarian
       else if (e.key === "ArrowLeft") setIdx((i) => (i + len - 1) % len)
       else if (e.key === " ") { e.preventDefault(); togglePlay() }
       else if (e.key.toLowerCase() === "m") toggleMute()
-      else if (e.key.toLowerCase() === "f") toggleFullscreen()
     }
     window.addEventListener("keydown", onKey)
     document.body.style.overflow = "hidden"
@@ -1479,10 +1539,9 @@ function WorkViewer({ variant, videos, startIdx, onClose }: { variant: FanVarian
     }
   }, [len, onClose])
 
-  // Playback + fullscreen controls
+  // Playback controls
   const [playing, setPlaying] = useState(true)
   const [muted, setMuted] = useState(true)
-  const [fullscreen, setFullscreen] = useState(false)
   const viewerRef = useRef<HTMLDivElement>(null)
   const [playError, setPlayError] = useState(false)
   const swipeRef = useRef({ x: 0, t: 0, active: false })
@@ -1499,17 +1558,6 @@ function WorkViewer({ variant, videos, startIdx, onClose }: { variant: FanVarian
     v.muted = !v.muted
     setMuted(v.muted)
   }
-  const toggleFullscreen = () => {
-    const el = viewerRef.current as HTMLDivElement | null
-    if (!el) return
-    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); setFullscreen(false) }
-    else { el.requestFullscreen().catch(() => {}); setFullscreen(true) }
-  }
-  useEffect(() => {
-    const onFs = () => setFullscreen(Boolean(document.fullscreenElement))
-    document.addEventListener("fullscreenchange", onFs)
-    return () => document.removeEventListener("fullscreenchange", onFs)
-  }, [])
 
   // Swipe / drag on the video area changes the video (starts on the video, not controls)
   const onSwipeDown = (e: ReactPointerEvent) => {
@@ -1610,7 +1658,19 @@ function WorkViewer({ variant, videos, startIdx, onClose }: { variant: FanVarian
     if (prevVid) prevVid.load()
   }, [idx, len])
 
-  return (
+  useEffect(() => {
+    const v = videoRef.current
+    if (!v) return
+    v.muted = muted
+    const p = v.play()
+    if (p && typeof p.then === "function") {
+      p.then(() => setPlaying(true)).catch(() => setPlaying(false))
+    }
+  }, [active.id])
+
+  if (typeof document === "undefined") return null
+
+  return createPortal(
     <div ref={viewerRef} className="bkm-wviewer" role="dialog" aria-modal="true" aria-label="Video viewer" onClick={(e) => { if (e.target === e.currentTarget) onClose() }} style={{ touchAction: "pan-y" }}>
       <div
         className="bkm-wv-frame"
@@ -1630,6 +1690,8 @@ function WorkViewer({ variant, videos, startIdx, onClose }: { variant: FanVarian
           playsInline
           loop
           autoPlay
+          controlsList="nofullscreen nodownload noplaybackrate"
+          disablePictureInPicture
           preload="auto"
           className="bkm-wv-video"
           onLoadedMetadata={(e) => {
@@ -1647,6 +1709,23 @@ function WorkViewer({ variant, videos, startIdx, onClose }: { variant: FanVarian
           onPause={() => setPlaying(false)}
         />
 
+        {/* Centered play/pause button, hidden while playing */}
+        {!playing && (
+          <button
+            type="button"
+            className="bkm-wv-centerplay"
+            onClick={(e) => { e.stopPropagation(); togglePlay() }}
+            aria-label="Play video"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </button>
+        )}
+
+        {/* Subtle bottom fade behind controls */}
+        <div className="bkm-wv-fade" aria-hidden="true" />
+
         {/* Control bar overlaid at the bottom of the frame, inside the frame */}
         <div className="bkm-wv-controls" onClick={(e) => e.stopPropagation()}>
           <button type="button" className="bkm-wv-ctl" onClick={() => togglePlay()} aria-label={playing ? "Pause" : "Play"}>
@@ -1662,9 +1741,6 @@ function WorkViewer({ variant, videos, startIdx, onClose }: { variant: FanVarian
             ) : (
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8v4h3l4 3V5L7 8H4zM14 8a4 4 0 010 4" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
             )}
-          </button>
-          <button type="button" className="bkm-wv-ctl" onClick={() => toggleFullscreen()} aria-label="Fullscreen">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8V5h3M12 5h3v3M15 12v3h-3M8 15H5v-3" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         </div>
       </div>
@@ -1697,10 +1773,191 @@ function WorkViewer({ variant, videos, startIdx, onClose }: { variant: FanVarian
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 L13 10 L7 15" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       )}
+    </div>,
+    document.body
+  )
+}
+
+
+function PosterStack({ posters, isOpen, onToggle, onClose, onOpen }: { posters: PosterItem[]; isOpen: boolean; onToggle: () => void; onClose: () => void; onOpen: (idx: number) => void; outsideDisabled?: boolean }) {
+  const hoverCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastPointerTypeRef = useRef<string>("mouse")
+  const n = Math.min(FAN_COUNT, Math.max(1, posters.length))
+
+  useEffect(() => {
+    return () => {
+      if (hoverCloseTimeoutRef.current) clearTimeout(hoverCloseTimeoutRef.current)
+    }
+  }, [])
+
+  const handlePointerEnter = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return
+    if (hoverCloseTimeoutRef.current) {
+      clearTimeout(hoverCloseTimeoutRef.current)
+      hoverCloseTimeoutRef.current = null
+    }
+    if (!isOpen) onToggle()
+  }
+
+  const handlePointerLeave = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return
+    hoverCloseTimeoutRef.current = setTimeout(() => {
+      if (isOpen) onClose()
+    }, 180)
+  }
+
+  return (
+    <div
+      className="bkm-wfstage"
+      data-open={isOpen ? "true" : undefined}
+      onPointerDown={(e) => { lastPointerTypeRef.current = e.pointerType || "mouse" }}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          if (!isOpen) onToggle()
+          else onOpen(0)
+        }
+      }}
+    >
+      {posters.slice(0, n).map((poster, i) => {
+        const mid = (n - 1) / 2
+        const offset = i - mid
+        const tx = isOpen ? Math.round(offset * 34) : Math.round(offset * 5)
+        const txM = isOpen ? Math.round(offset * 22) : Math.round(offset * 4)
+        const ty = isOpen ? Math.round(Math.abs(offset) * 8) : Math.round(Math.abs(offset) * 2)
+        const rot = isOpen ? Math.round(offset * 6) : Math.round(-4 + offset * 2.5)
+        const rotM = isOpen ? Math.round(offset * 4.5) : Math.round(-4 + offset * 2)
+        return (
+          <button
+            key={poster.id}
+            type="button"
+            className="bkm-wfcard"
+            aria-label={`View ${poster.title}`}
+            style={{
+              "--i": i,
+              "--tx": `${tx}px`,
+              "--tx-m": `${txM}px`,
+              "--ty": `${ty}px`,
+              "--rot": `${rot}deg`,
+              "--rot-m": `${rotM}deg`,
+              zIndex: n - Math.abs(Math.round(offset)),
+            } as CSSProperties}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (lastPointerTypeRef.current !== "mouse" && !isOpen) {
+                onToggle()
+                return
+              }
+              onOpen(i)
+            }}
+          >
+            <img
+              src={poster.thumb}
+              alt={poster.title}
+              width={poster.w}
+              height={poster.h}
+              loading="lazy"
+              decoding="async"
+            />
+          </button>
+        )
+      })}
     </div>
   )
 }
 
+function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; startIdx: number; onClose: () => void }) {
+  const [idx, setIdx] = useState(startIdx)
+  const len = Math.max(1, posters.length)
+  const active = posters[idx % len]
+  const swipeRef = useRef({ x: 0, active: false })
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose()
+      else if (e.key === "ArrowRight") setIdx((i) => (i + 1) % len)
+      else if (e.key === "ArrowLeft") setIdx((i) => (i + len - 1) % len)
+    }
+    window.addEventListener("keydown", onKey)
+    document.body.style.overflow = "hidden"
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      document.body.style.overflow = ""
+    }
+  }, [len, onClose])
+
+  if (typeof document === "undefined") return null
+
+  return createPortal(
+    <div
+      className="bkm-wviewer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Poster viewer"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      style={{ touchAction: "pan-y" }}
+    >
+      <div
+        className="bkm-wv-frame"
+        style={{
+          aspectRatio: String(active.ratio),
+          width: `min(90vw, calc(84dvh * ${active.ratio}))`,
+          height: `min(84dvh, calc(90vw / ${active.ratio}))`,
+        }}
+        onPointerDown={(e) => { swipeRef.current = { x: e.clientX, active: true } }}
+        onPointerUp={(e) => {
+          if (!swipeRef.current.active) return
+          const dx = e.clientX - swipeRef.current.x
+          swipeRef.current.active = false
+          if (Math.abs(dx) > 45) {
+            setIdx((i) => (dx < 0 ? (i + 1) % len : (i + len - 1) % len))
+          }
+        }}
+        onPointerCancel={() => { swipeRef.current.active = false }}
+      >
+        <img
+          src={active.src}
+          alt={active.title}
+          width={active.w}
+          height={active.h}
+          loading="lazy"
+          decoding="async"
+          className="bkm-wv-video"
+          style={{ objectFit: "contain" }}
+        />
+      </div>
+
+      <button type="button" className="bkm-wv-close" onClick={(e) => { e.stopPropagation(); onClose() }} aria-label="Close viewer">
+        ×
+      </button>
+
+      {len > 1 && (
+        <button
+          type="button"
+          className="bkm-wv-prev"
+          style={{ left: "max(28px, env(safe-area-inset-left))" }}
+          onClick={(e) => { e.stopPropagation(); setIdx((i) => (i + len - 1) % len) }}
+          aria-label="Previous poster"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 5 L7 10 L13 15" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      )}
+      {len > 1 && (
+        <button
+          type="button"
+          className="bkm-wv-next"
+          style={{ right: "max(28px, env(safe-area-inset-right))", transform: "translate(50%, -50%)" }}
+          onClick={(e) => { e.stopPropagation(); setIdx((i) => (i + 1) % len) }}
+          aria-label="Next poster"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 L13 10 L7 15" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      )}
+    </div>,
+    document.body
+  )
+}
 
 function ActionEl({ a, className, cursor, children }: { a: Action; className: string; cursor: string; children?: ReactNode }) {
   const props = { className, "data-magnet": "", "data-cursor": cursor }
