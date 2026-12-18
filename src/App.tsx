@@ -1,8 +1,9 @@
-import React, { useState, useRef } from "react"
+import React, { useEffect, useState, useRef } from "react"
 import { createPortal } from "react-dom"
 import PortfolioTemplate from "@/components/ui/portfolio-template"
 import { VIDEOS } from "@/data/videos"
 import { FanStack } from "@/components/ui/portfolio-template"
+import { AutoVideo } from "@/components/ui/auto-video"
 import { WorkErrorBoundary } from "./ErrorBoundary"
 
 export default function BhargavPortfolio() {
@@ -57,7 +58,36 @@ export default function BhargavPortfolio() {
   const readyTimerRef = useRef<number | null>(null)
   const [playing, setPlaying] = useState(true)
   const [muted, setMuted] = useState(true)
-  const [videoReady, setVideoReady] = useState(false)
+  // DEBUG-PANEL
+  const isDebug = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("debug") === "1"
+  const [debugHead, setDebugHead] = useState<string>("")
+  const [debugJsErr, setDebugJsErr] = useState<string>("")
+  const [debugTick, setDebugTick] = useState(0)
+
+  useEffect(() => {
+    if (!isDebug) return
+    const onErr = (e: ErrorEvent) => setDebugJsErr(e.message || String(e.error || "Error"))
+    window.addEventListener("error", onErr)
+    const id = window.setInterval(() => setDebugTick((t) => t + 1), 500)
+    return () => {
+      window.removeEventListener("error", onErr)
+      window.clearInterval(id)
+    }
+  }, [isDebug])
+
+  useEffect(() => {
+    if (!isDebug || !viewer) return
+    const item = viewer.videos[viewer.activeIdx]
+    if (!item) return
+    const abs = new URL(item.src, window.location.origin).href
+    fetch(item.src, { method: "HEAD" })
+      .then((r) => {
+        setDebugHead(
+          `HEAD ${r.status} | type=${r.headers.get("content-type")} | len=${r.headers.get("content-length")} | ranges=${r.headers.get("accept-ranges")} | url=${abs}`
+        )
+      })
+      .catch((err) => setDebugHead(`HEAD ERR: ${err?.message || err}`))
+  }, [isDebug, viewer?.activeIdx])
   const [videoVisible, setVideoVisible] = useState(false)
   const [dragOffsetX, setDragOffsetX] = useState(0)
   const dragStartRef = useRef<{ x: number; y: number; active: boolean } | null>(null)
@@ -355,45 +385,20 @@ export default function BhargavPortfolio() {
                             >
                           {offset === 0 ? (
                             <>
-                              <img
-                                src={v.poster}
-                                alt={v.title}
-                                loading="eager"
-                                decoding="async"
-                                style={{
-                                  position: "absolute",
-                                  inset: 0,
-                                  width: "100%",
-                                  height: "100%",
-                                  objectFit: "contain",
-                                  pointerEvents: "none",
-                                }}
-                              />
-                              <video
-                                key={v.src}
-                                ref={activeVideoRef}
+                              <AutoVideo
                                 src={v.src}
                                 poster={v.poster}
-                                playsInline
-                                loop
-                                controlsList="nofullscreen nodownload noplaybackrate"
-                                disablePictureInPicture
-                                preload="auto"
-                                aria-hidden="true"
+                                active={true}
+                                videoRef={activeVideoRef}
                                 className="bkm-wv-video"
                                 width={v.w}
                                 height={v.h}
-                                onCanPlay={() => setVideoReady(true)}
-                                onLoadedData={() => setVideoReady(true)}
-                                onPlay={() => setPlaying(true)}
-                                onPause={() => setPlaying(false)}
-                                onVolumeChange={(e) => {
-                                  const el = e.currentTarget
-                                  setMuted(el.muted || el.volume === 0)
-                                  userMutedRef.current = el.muted
+                                onState={({ playing: p, muted: m }) => {
+                                  setPlaying(p)
+                                  setMuted(m)
                                 }}
                                 style={{
-                                  opacity: videoVisible && videoReady ? 1 : 0,
+                                  opacity: videoVisible ? 1 : 0,
                                   transition: typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
                                     ? "none"
                                     : videoVisible ? "opacity 260ms ease" : "opacity 180ms ease",
@@ -488,6 +493,43 @@ export default function BhargavPortfolio() {
           document.body
         )
         : null}
+      {isDebug && viewer && (
+        <div
+          // DEBUG-PANEL
+          style={{
+            position: "fixed",
+            top: 8,
+            left: 8,
+            zIndex: 100000,
+            maxWidth: "90vw",
+            padding: "8px 10px",
+            background: "rgba(0,0,0,.75)",
+            color: "#fff",
+            fontFamily: "monospace",
+            fontSize: "11px",
+            lineHeight: 1.35,
+            whiteSpace: "pre-wrap",
+            wordBreak: "break-all",
+            pointerEvents: "none",
+          }}
+        >
+          {(() => {
+            const item = viewer.videos[viewer.activeIdx]
+            const v = activeVideoRef.current as (HTMLVideoElement & { webkitAudioDecodedByteCount?: number; mozHasAudio?: boolean; audioTracks?: { length: number } }) | null
+            const bufEnd = v && v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(2) : "0"
+            const hasAudio = v ? Boolean((v.webkitAudioDecodedByteCount ?? 0) > 0 || v.mozHasAudio || (v.audioTracks?.length ?? 0) > 0) : false
+            return [
+              `idx=${viewer.activeIdx} type=video src=${item?.src} (tick=${debugTick})`,
+              debugHead,
+              v ? `ready=${v.readyState} net=${v.networkState} err=${v.error?.code ?? "none"} ${v.error?.message ?? ""} t=${v.currentTime.toFixed(2)} buf=${bufEnd} muted=${v.muted} vol=${v.volume} paused=${v.paused} audio=${hasAudio}` : "video=null",
+              `moving=${isFadingRef.current}`,
+              debugJsErr ? `jsErr=${debugJsErr}` : "",
+            ]
+              .filter(Boolean)
+              .join("\n")
+          })()}
+        </div>
+      )}
     </PortfolioTemplate>
   )
 }
