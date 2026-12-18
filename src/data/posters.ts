@@ -1,4 +1,5 @@
 export type PosterItem = {
+  type?: "image";
   id: string;
   title: string;
   src: string;

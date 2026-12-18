@@ -408,9 +408,9 @@ const CSS =
   ".bkm-wv-card video{width:100%;height:100%;object-fit:cover;display:block}" +
 
   ".bkm-wv-fade{position:absolute;left:0;right:0;bottom:0;height:80px;background:linear-gradient(to top,rgba(0,0,0,0.45),rgba(0,0,0,0));pointer-events:none;z-index:4;opacity:1}" +
-  ".bkm-wv-controls{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:24px;width:auto;height:auto;padding:0;border:none;border-radius:0;background:transparent;box-shadow:none;z-index:5;opacity:1;pointer-events:auto}" +
-  ".bkm-wv-ctl{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;border:none;background:transparent;color:#fff;cursor:pointer;padding:0;transition:opacity .15s ease,transform .15s ease}" +
-  ".bkm-wv-ctl svg{width:26px;height:26px;fill:currentColor;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.6))}" +
+  ".bkm-wv-controls{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:12px;width:auto;height:auto;padding:6px 10px;border:none;border-radius:999px;background:rgba(20,20,24,0.72);box-shadow:none;z-index:20;opacity:1;pointer-events:auto}" +
+  ".bkm-wv-ctl{display:grid;place-items:center;width:36px;height:36px;min-width:36px;min-height:36px;border:none;background:transparent;color:#fff;cursor:pointer;padding:0;transition:opacity .15s ease,transform .15s ease}" +
+  ".bkm-wv-ctl svg{width:20px;height:20px;fill:currentColor;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.6))}" +
   "@media (hover:hover){.bkm-wv-ctl:hover,.bkm-wv-ctl:active{opacity:0.8;transform:scale(1.1)}}" +
   ".bkm-wv-ctl:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:50%}" +
   ".bkm-wv-arrow,.bkm-wv-prev,.bkm-wv-next{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:10;width:var(--viewer-btn-size,44px);height:var(--viewer-btn-size,44px);min-width:var(--viewer-btn-size,44px);min-height:var(--viewer-btn-size,44px);border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(20,20,24,.65);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;pointer-events:auto;transition:background .15s ease,color .15s ease}" +
@@ -1818,9 +1818,16 @@ function PosterStack({ posters, isOpen, onToggle, onClose, onOpen }: { posters: 
 
 function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; startIdx: number; onClose: () => void }) {
   const [idx, setIdx] = useState(startIdx)
+  const [loaded, setLoaded] = useState(false)
   const len = Math.max(1, posters.length)
   const active = posters[idx % len]
+  const prevIdx = (idx + len - 1) % len
+  const nextIdx = (idx + 1) % len
   const swipeRef = useRef({ x: 0, active: false })
+
+  useEffect(() => {
+    setLoaded(false)
+  }, [active.src])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1847,12 +1854,48 @@ function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; s
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       style={{ touchAction: "pan-y" }}
     >
+      {len > 1 && (
+        <div
+          className="bkm-wv-card"
+          data-pos="prev"
+          onClick={(e) => { e.stopPropagation(); setIdx(prevIdx) }}
+        >
+          <img
+            src={posters[prevIdx].src}
+            alt={posters[prevIdx].title}
+            width={posters[prevIdx].w}
+            height={posters[prevIdx].h}
+            loading="eager"
+            decoding="async"
+            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+          />
+        </div>
+      )}
+      {len > 1 && (
+        <div
+          className="bkm-wv-card"
+          data-pos="next"
+          onClick={(e) => { e.stopPropagation(); setIdx(nextIdx) }}
+        >
+          <img
+            src={posters[nextIdx].src}
+            alt={posters[nextIdx].title}
+            width={posters[nextIdx].w}
+            height={posters[nextIdx].h}
+            loading="eager"
+            decoding="async"
+            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+          />
+        </div>
+      )}
+
       <div
         className="bkm-wv-frame"
         style={{
-          aspectRatio: String(active.ratio),
-          width: `min(90vw, calc(84dvh * ${active.ratio}))`,
-          height: `min(84dvh, calc(90vw / ${active.ratio}))`,
+          aspectRatio: String(active.ratio || 0.75),
+          width: `min(90vw, calc(84dvh * ${active.ratio || 0.75}))`,
+          height: `min(84dvh, calc(90vw / ${active.ratio || 0.75}))`,
+          backgroundColor: "#16161b",
         }}
         onPointerDown={(e) => { swipeRef.current = { x: e.clientX, active: true } }}
         onPointerUp={(e) => {
@@ -1866,14 +1909,20 @@ function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; s
         onPointerCancel={() => { swipeRef.current.active = false }}
       >
         <img
+          key={active.src}
           src={active.src}
           alt={active.title}
           width={active.w}
           height={active.h}
-          loading="lazy"
+          loading="eager"
           decoding="async"
           className="bkm-wv-video"
-          style={{ objectFit: "contain" }}
+          onLoad={() => setLoaded(true)}
+          style={{
+            objectFit: "contain",
+            opacity: loaded ? 1 : 0,
+            transition: "opacity 250ms ease",
+          }}
         />
       </div>
 

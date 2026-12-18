@@ -57,6 +57,7 @@ export default function BhargavPortfolio() {
   const readyTimerRef = useRef<number | null>(null)
   const [playing, setPlaying] = useState(true)
   const [muted, setMuted] = useState(true)
+  const [videoReady, setVideoReady] = useState(false)
   const [videoVisible, setVideoVisible] = useState(false)
   const [dragOffsetX, setDragOffsetX] = useState(0)
   const dragStartRef = useRef<{ x: number; y: number; active: boolean } | null>(null)
@@ -354,7 +355,22 @@ export default function BhargavPortfolio() {
                             >
                           {offset === 0 ? (
                             <>
+                              <img
+                                src={v.poster}
+                                alt={v.title}
+                                loading="eager"
+                                decoding="async"
+                                style={{
+                                  position: "absolute",
+                                  inset: 0,
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: "contain",
+                                  pointerEvents: "none",
+                                }}
+                              />
                               <video
+                                key={v.src}
                                 ref={activeVideoRef}
                                 src={v.src}
                                 poster={v.poster}
@@ -367,6 +383,8 @@ export default function BhargavPortfolio() {
                                 className="bkm-wv-video"
                                 width={v.w}
                                 height={v.h}
+                                onCanPlay={() => setVideoReady(true)}
+                                onLoadedData={() => setVideoReady(true)}
                                 onPlay={() => setPlaying(true)}
                                 onPause={() => setPlaying(false)}
                                 onVolumeChange={(e) => {
@@ -375,7 +393,7 @@ export default function BhargavPortfolio() {
                                   userMutedRef.current = el.muted
                                 }}
                                 style={{
-                                  opacity: videoVisible ? 1 : 0,
+                                  opacity: videoVisible && videoReady ? 1 : 0,
                                   transition: typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
                                     ? "none"
                                     : videoVisible ? "opacity 260ms ease" : "opacity 180ms ease",
@@ -433,6 +451,25 @@ export default function BhargavPortfolio() {
                                       <path d="M14 8c1 1 1 3 0 4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
                                     </svg>
                                   )}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="bkm-wv-ctl"
+                                  aria-label="Fullscreen"
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  onPointerUp={(e) => e.stopPropagation()}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    const frame = activeVideoRef.current?.closest(".bkm-wv-frame") as (HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }) | null
+                                    const vid = activeVideoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null
+                                    if (frame?.requestFullscreen) frame.requestFullscreen().catch(() => {})
+                                    else if (frame?.webkitRequestFullscreen) frame.webkitRequestFullscreen().catch(() => {})
+                                    else if (vid?.webkitEnterFullscreen) vid.webkitEnterFullscreen()
+                                  }}
+                                >
+                                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                                    <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                                  </svg>
                                 </button>
                               </div>
                             </>
