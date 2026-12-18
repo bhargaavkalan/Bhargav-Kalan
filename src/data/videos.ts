@@ -1,5 +1,4 @@
 export type VideoItem = {
-  type?: "video";
   id: string;
   group: "ai" | "normal";
   title: string;
