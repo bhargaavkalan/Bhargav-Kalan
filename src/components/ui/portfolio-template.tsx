@@ -97,7 +97,7 @@ export function glyph(ch: string, ox: number, w: number, h: number, base: number
     case "H":
       return "M" + f(a) + " 0V" + f(h) + "M" + f(b) + " 0V" + f(h) + "M" + f(a) + " " + f(base / 2) + "H" + f(b)
     case "A": {
-      const cross = base * 0.55
+      const cross = base * 0.68
       return "M" + f(a) + " " + f(h) + "L" + f((a + b) / 2) + " 0L" + f(b) + " " + f(h) + "M" + f(a + (b - a) * 0.25) + " " + f(cross) + "H" + f(b - (b - a) * 0.25)
     }
     case "R": {
@@ -379,6 +379,8 @@ const CSS =
   ".bkm-wfstage{position:relative;width:100%;max-width:420px;height:clamp(280px,78vw,440px);margin-inline:auto;display:flex;justify-content:center;align-items:center;transform:translateX(-4px);transform-origin:center;user-select:none;outline:none;cursor:pointer;pointer-events:auto;overflow:visible}" +
   ".bkm-wfcard{position:absolute;left:50%;top:50%;width:clamp(110px,13vw,160px);aspect-ratio:9/16;margin:0;padding:0;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#16161b;outline:none;cursor:pointer;box-shadow:8px 10px 0 var(--wshadow,var(--deep));transform-origin:center;transform:translate(-50%,-50%) translate(var(--tx,0px),var(--ty,0px)) rotate(var(--rot,0deg));transition:transform .55s cubic-bezier(.22,1,.36,1) calc(var(--i,0) * 25ms),box-shadow .2s ease}" +
   ".bkm-wfcard img{width:100%;height:100%;object-fit:cover;display:block;opacity:1}" +
+  ".bkm-wfcard-poster{aspect-ratio:4/5;width:clamp(140px,16vw,210px)}" +
+  ".bkm-wfcard-poster img{object-fit:contain;background:#16161b}" +
   "@media (hover:hover){.bkm-wfcard:hover{transform:translate(-50%,-50%) translate(var(--tx,0px),calc(var(--ty,0px) - 12px)) rotate(var(--rot,0deg)) scale(1.04);box-shadow:10px 14px 0 var(--wshadow,var(--deep))}}" +
   ".bkm-wfcard:focus-visible{outline:3px solid var(--butter);outline-offset:3px}" +
   ".bkm-wfcard video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;pointer-events:none}" +
@@ -464,7 +466,7 @@ type El = HTMLElement | SVGElement
 export default function BunkumStudioTemplate({
   height = "100svh",
   email = "bhargavvkalan@gmail.com",
-  commissionAction = { label: "Start a Project" },
+  commissionAction = { label: "Start a Project", href: "mailto:bhargavvkalan@gmail.com" },
   className,
   style,
   children,
@@ -506,6 +508,7 @@ export default function BunkumStudioTemplate({
   const [toast, setToast] = useState({ text: "", on: false })
   const toastTimer = useRef(0)
   const [octopusHover, setOctopusHover] = useState(false)
+  const [starHover, setStarHover] = useState(false)
   const [playError, setPlayError] = useState(false)
   const s = useRef({
     W: 0,
@@ -630,8 +633,8 @@ export default function BunkumStudioTemplate({
         if (Math.abs(st.hs[i] - st.tg[i]) > 0.3) busy = true
         put(e["l" + i], "d", glyph(WORD[i], cellX(i), CELLS[i], st.hs[i], st.base))
       }
-      // Gerald rides the bottom of the K and sways
-      const kb = st.hs[3] - 2
+      // Gerald rides the bottom of the G and sways
+      const kb = st.hs[4] - 2
       if (st.fall > 0) {
         st.fall += dt
         st.fvy += 0.0026 * dt
@@ -654,7 +657,15 @@ export default function BunkumStudioTemplate({
         st.gw = q[1]
         if (Math.abs(st.gw) > 0.01 || Math.abs(st.hy) > 0.5) busy = true
       }
-      put(e.gerald, "transform@", "translate(" + f(cellMid(3)) + " " + f(kb + st.hy + st.fy) + ") rotate(" + f((st.ga * 180) / Math.PI + st.fr) + ")")
+      put(e.gerald, "transform@", "translate(" + f(cellMid(4)) + " " + f(kb + st.hy + st.fy) + ") rotate(" + f((st.ga * 180) / Math.PI + st.fr) + ")")
+      const a2h = st.hs[5]
+      const a2Ax = cellX(5) + CELLS[5] / 2
+      const a2Fx = cellX(5) + CELLS[5] - T / 2
+      const a2R = Math.hypot(a2Fx - a2Ax, a2h)
+      const a2Ex = a2Ax + (a2Fx - a2Ax) * 0.44 + (T / 2) * (a2h / a2R)
+      const a2Ey = a2h * 0.44 - (T / 2) * ((a2Fx - a2Ax) / a2R)
+      const a2Rot = -(Math.atan2(a2Fx - a2Ax, a2h) * 180) / Math.PI
+      put(e.aubergine, "transform@", "translate(" + f(a2Ex) + " " + f(a2Ey) + ") rotate(" + f(a2Rot) + ")")
     }
 
     // 2 · archive: a preview that zooms out to an endless grid; scroll pans it down, drag pans it anywhere
@@ -1017,7 +1028,7 @@ export default function BunkumStudioTemplate({
       <div className="bkm-chrome">
         <nav className="bkm-nav" aria-label="Main">
           <button type="button" className="bkm-pill bkm-brand" data-magnet="" aria-label="Bhargav Kalan" onClick={() => jump("hero")}>
-            <span className="bkm-brand-full">BHARGAV KALAN</span>
+            <span className="bkm-brand-full">Bhargav Kalan</span>
             <span className="bkm-brand-short" aria-hidden="true">BK</span>
             <span className="bkm-sr">, back to top</span>
           </button>
@@ -1092,14 +1103,13 @@ export default function BunkumStudioTemplate({
                 )}
               </g>
               {/* the aubergine grips the second A's right leg */}
-              <g transform={`translate(${f(a2edgeX)} ${f(a2edgeY)})`}>
+              <g ref={reg("aubergine")} transform={`translate(${f(a2edgeX)} ${f(a2edgeY)}) rotate(${f(a2StickerRot)})`}>
                 <g
                   className="bkm-grip"
                   style={{
                     "--sticker-x-nudge": "0em",
                     "--sticker-y-nudge": "0em",
-                    "--sticker-rotate": f(a2StickerRot) + "deg",
-                    transform: "translate(var(--sticker-x-nudge, 0em), var(--sticker-y-nudge, 0em)) rotate(var(--sticker-rotate))"
+                    transform: "translate(var(--sticker-x-nudge, 0em), var(--sticker-y-nudge, 0em))"
                   } as React.CSSProperties}
                 >
                   <image href={IMG.s2} x={-6.03} y={-35.5} width={44} height={67} preserveAspectRatio="xMidYMid meet" />
@@ -1107,6 +1117,7 @@ export default function BunkumStudioTemplate({
               </g>
               {/* Gerald rides the bottom of the G */}
               <g
+                ref={reg("gerald")}
                 transform={`translate(${f(gEdgeX)} ${f(gEdgeY)})`}
                 style={{
                   "--edge-x": f(gEdgeX / VB_W),
@@ -1121,8 +1132,15 @@ export default function BunkumStudioTemplate({
                 data-cursor="Poke"
                 onClick={poke}
                 onKeyDown={pokeKey}
+                onMouseEnter={() => setStarHover(true)}
+                onMouseLeave={() => setStarHover(false)}
               >
-                <g style={{ transform: "translate(var(--sticker-x-nudge, 0em), var(--sticker-y-nudge, 0em))" }}>
+                <g
+                  className="bkm-perch bkm-hit"
+                  data-cursor="Boop"
+                  onClick={boing}
+                  style={{ transform: "translate(var(--sticker-x-nudge, 0em), var(--sticker-y-nudge, 0em))" }}
+                >
                   <image href={IMG.s1} x={-40} y={-6.5} width={80} height={100} preserveAspectRatio="xMidYMid meet" />
                 </g>
               </g>
@@ -1135,8 +1153,15 @@ export default function BunkumStudioTemplate({
                   "--sticker-x-nudge": "0em",
                   "--sticker-y-nudge": "0em"
                 } as React.CSSProperties}
+                onMouseEnter={() => setStarHover(true)}
+                onMouseLeave={() => setStarHover(false)}
               >
-                <g style={{ transform: "translate(var(--sticker-x-nudge, 0em), var(--sticker-y-nudge, 0em))" }}>
+                <g
+                  className="bkm-perch bkm-hit"
+                  data-cursor="Boop"
+                  onClick={boing}
+                  style={{ transform: "translate(var(--sticker-x-nudge, 0em), var(--sticker-y-nudge, 0em))" }}
+                >
                   <image
                     href={IMG.s3}
                     x={-19.5}
@@ -1146,6 +1171,19 @@ export default function BunkumStudioTemplate({
                     preserveAspectRatio="none"
                   />
                 </g>
+                {starHover && (
+                  <text
+                    x={2.5}
+                    y={-52}
+                    textAnchor="middle"
+                    fontSize="12"
+                    fontWeight="800"
+                    letterSpacing="0.06em"
+                    className="bkm-boop-pill"
+                  >
+                    BOOP
+                  </text>
+                )}
               </g>
             </svg>
           </div>
@@ -1243,7 +1281,7 @@ export default function BunkumStudioTemplate({
               posters={POSTERS}
               isOpen={fanOpen === "posters"}
               onToggle={() => setFanOpen(fanOpen === "posters" ? null : "posters")}
-              onClose={() => { setFanOpen(null); setPosterViewer(null) }}
+              onClose={() => setFanOpen(null)}
               outsideDisabled={workViewer !== null || posterViewer !== null}
               onOpen={(idx) => setPosterViewer(idx)}
             />
@@ -1367,7 +1405,7 @@ const FAN_COUNT = 6
 
 type FanVariant = "ai" | "normal"
 
-export function FanStack({ variant, videos, isOpen, onToggle, onClose, onPlay }: { variant: FanVariant; videos: VideoItem[]; isOpen: boolean; onToggle: (idx?: number) => void; onClose: () => void; onPlay: (video: VideoItem, variant: FanVariant) => void; outsideDisabled?: boolean }) {
+export function FanStack({ variant, videos, isOpen, onToggle, onClose, onPlay, outsideDisabled }: { variant: FanVariant; videos: VideoItem[]; isOpen: boolean; onToggle: (idx?: number) => void; onClose: () => void; onPlay: (video: VideoItem, variant: FanVariant) => void; outsideDisabled?: boolean }) {
   const hoverCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastPointerTypeRef = useRef<string>("mouse")
 
@@ -1392,7 +1430,7 @@ export function FanStack({ variant, videos, isOpen, onToggle, onClose, onPlay }:
   }
 
   const handlePointerLeave = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse") return
+    if (e.pointerType !== "mouse" || outsideDisabled) return
     if (hoverCloseTimeoutRef.current) clearTimeout(hoverCloseTimeoutRef.current)
     hoverCloseTimeoutRef.current = setTimeout(() => {
       if (isOpen) onClose()
@@ -1727,7 +1765,7 @@ function WorkViewer({ variant, videos, startIdx, onClose }: { variant: FanVarian
 }
 
 
-function PosterStack({ posters, isOpen, onToggle, onClose, onOpen }: { posters: PosterItem[]; isOpen: boolean; onToggle: () => void; onClose: () => void; onOpen: (idx: number) => void; outsideDisabled?: boolean }) {
+function PosterStack({ posters, isOpen, onToggle, onClose, onOpen, outsideDisabled }: { posters: PosterItem[]; isOpen: boolean; onToggle: () => void; onClose: () => void; onOpen: (idx: number) => void; outsideDisabled?: boolean }) {
   const hoverCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastPointerTypeRef = useRef<string>("mouse")
   const n = Math.min(FAN_COUNT, Math.max(1, posters.length))
@@ -1748,7 +1786,7 @@ function PosterStack({ posters, isOpen, onToggle, onClose, onOpen }: { posters: 
   }
 
   const handlePointerLeave = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse") return
+    if (e.pointerType !== "mouse" || outsideDisabled) return
     hoverCloseTimeoutRef.current = setTimeout(() => {
       if (isOpen) onClose()
     }, 180)
@@ -1771,16 +1809,16 @@ function PosterStack({ posters, isOpen, onToggle, onClose, onOpen }: { posters: 
       {posters.slice(0, n).map((poster, i) => {
         const mid = (n - 1) / 2
         const offset = i - mid
-        const tx = isOpen ? Math.round(offset * 34) : Math.round(offset * 5)
-        const txM = isOpen ? Math.round(offset * 22) : Math.round(offset * 4)
+        const tx = isOpen ? Math.round(offset * 56) : Math.round(offset * 5)
+        const txM = isOpen ? Math.round(offset * 34) : Math.round(offset * 4)
         const ty = isOpen ? Math.round(Math.abs(offset) * 8) : Math.round(Math.abs(offset) * 2)
-        const rot = isOpen ? Math.round(offset * 6) : Math.round(-4 + offset * 2.5)
-        const rotM = isOpen ? Math.round(offset * 4.5) : Math.round(-4 + offset * 2)
+        const rot = isOpen ? Math.round(offset * 4) : Math.round(-4 + offset * 2.5)
+        const rotM = isOpen ? Math.round(offset * 3) : Math.round(-4 + offset * 2)
         return (
           <button
             key={poster.id}
             type="button"
-            className="bkm-wfcard"
+            className="bkm-wfcard bkm-wfcard-poster"
             aria-label={`View ${poster.title}`}
             style={{
               "--i": i,
@@ -1793,10 +1831,6 @@ function PosterStack({ posters, isOpen, onToggle, onClose, onOpen }: { posters: 
             } as CSSProperties}
             onClick={(e) => {
               e.stopPropagation()
-              if (lastPointerTypeRef.current !== "mouse" && !isOpen) {
-                onToggle()
-                return
-              }
               onOpen(i)
             }}
           >
@@ -1865,6 +1899,7 @@ function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; s
         <div
           className="bkm-wv-card"
           data-pos="prev"
+          style={{ opacity: 0.35 }}
           onClick={(e) => { e.stopPropagation(); setIdx(prevIdx) }}
         >
           <img
@@ -1882,6 +1917,7 @@ function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; s
         <div
           className="bkm-wv-card"
           data-pos="next"
+          style={{ opacity: 0.35 }}
           onClick={(e) => { e.stopPropagation(); setIdx(nextIdx) }}
         >
           <img
@@ -1899,12 +1935,16 @@ function PosterViewer({ posters, startIdx, onClose }: { posters: PosterItem[]; s
       <div
         className="bkm-wv-frame"
         style={{
+          position: "relative",
+          zIndex: 10,
           aspectRatio: String(active.ratio || 0.75),
           width: `min(90vw, calc(84dvh * ${active.ratio || 0.75}))`,
           height: `min(84dvh, calc(90vw / ${active.ratio || 0.75}))`,
           minWidth: 240,
           minHeight: 320,
-          backgroundColor: "#16161b",
+          backgroundColor: "transparent",
+          border: "none",
+          boxShadow: "none",
         }}
         onPointerDown={(e) => { swipeRef.current = { x: e.clientX, active: true } }}
         onPointerUp={(e) => {

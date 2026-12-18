@@ -22,6 +22,29 @@ export const SkillsSection = forwardRef<HTMLElement>(function SkillsSection(_, r
                 <li key={item}>{item}</li>
               ))}
             </ul>
+            {group.aiTools && (
+              <>
+                <h3 className="bkm-mono" style={{ marginTop: "22px", marginBottom: "8px" }}>
+                  ( AI TOOLS )
+                </h3>
+                <ul>
+                  {group.aiTools.map((t) => (
+                    <li key={t.name} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <img
+                        src={t.icon}
+                        alt={t.name}
+                        width={16}
+                        height={16}
+                        loading="lazy"
+                        decoding="async"
+                        style={{ width: 16, height: 16, flexShrink: 0, filter: "invert(1)" }}
+                      />
+                      <span>{t.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </div>
         ))}
       </div>
