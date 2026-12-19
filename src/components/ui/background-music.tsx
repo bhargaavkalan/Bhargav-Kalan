@@ -14,15 +14,24 @@ const TRACKS = [
 
 const STORAGE_KEY = "bg-music-last-index"
 
+function getShuffledTrackIndex(excludeIdx?: number): number {
+  if (TRACKS.length <= 1) return 0
+  let next = Math.floor(Math.random() * TRACKS.length)
+  if (excludeIdx !== undefined && next === excludeIdx) {
+    next = (next + 1 + Math.floor(Math.random() * (TRACKS.length - 1))) % TRACKS.length
+  }
+  return next
+}
+
 function getNextTrackIndex(): number {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     const prev = raw !== null ? parseInt(raw, 10) : -1
-    const next = Number.isNaN(prev) || prev < 0 ? 0 : (prev + 1) % TRACKS.length
+    const next = getShuffledTrackIndex(Number.isNaN(prev) || prev < 0 ? undefined : prev)
     window.localStorage.setItem(STORAGE_KEY, String(next))
     return next
   } catch {
-    return Math.floor(Math.random() * TRACKS.length)
+    return getShuffledTrackIndex()
   }
 }
 
