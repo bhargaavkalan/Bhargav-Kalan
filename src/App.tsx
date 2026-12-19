@@ -4,6 +4,7 @@ import PortfolioTemplate from "@/components/ui/portfolio-template"
 import { VIDEOS } from "@/data/videos"
 import { FanStack } from "@/components/ui/portfolio-template"
 import { AutoVideo } from "@/components/ui/auto-video"
+import { BackgroundMusic } from "@/components/ui/background-music"
 import { WorkErrorBoundary } from "./ErrorBoundary"
 
 export default function BhargavPortfolio() {
@@ -511,6 +512,7 @@ export default function BhargavPortfolio() {
           })()}
         </div>
       )}
+      <BackgroundMusic />
     </PortfolioTemplate>
   )
 }

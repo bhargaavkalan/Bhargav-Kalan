@@ -485,6 +485,18 @@ export default function BunkumStudioTemplate({
   const [still, setStill] = useState(false)
   const [lb, setLb] = useState(-1)
   const [theme, setTheme] = useState(0)
+  const [musicMuted, setMusicMuted] = useState(false)
+
+  useEffect(() => {
+    const onMuteChange = (e: Event) => {
+      const detail = (e as CustomEvent<{ muted: boolean }>).detail
+      if (detail && typeof detail.muted === "boolean") {
+        setMusicMuted(detail.muted)
+      }
+    }
+    window.addEventListener("bg-music-mute-change", onMuteChange)
+    return () => window.removeEventListener("bg-music-mute-change", onMuteChange)
+  }, [])
   const [mode, setMode] = useState("preview")
   const [fanOpen, setFanOpen] = useState<"ai" | "normal" | "posters" | null>(null)
   const [workViewer, setWorkViewer] = useState<{ variant: FanVariant; videos: VideoItem[]; startIdx: number } | null>(null)
@@ -1042,6 +1054,27 @@ export default function BunkumStudioTemplate({
               <span className="bkm-sr">{label}</span>
             </button>
           ))}
+          <button
+            type="button"
+            className="bkm-pill bkm-badge"
+            data-cursor={musicMuted ? "Unmute music" : "Mute music"}
+            aria-label={musicMuted ? "Unmute background music" : "Mute background music"}
+            onClick={() => window.dispatchEvent(new CustomEvent("bg-music-toggle-mute"))}
+          >
+            {musicMuted ? (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            )}
+          </button>
           <button type="button" className="bkm-pill bkm-badge" data-cursor={"Theme: " + th.name} aria-label={"Change colours (now " + th.name + ")"} onClick={rotate}>
             <svg viewBox="0 0 30 30" aria-hidden="true">
               {[0, 1, 2, 3, 4, 5].map((k) => (
